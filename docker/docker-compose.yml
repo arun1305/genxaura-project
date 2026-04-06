@@ -1,0 +1,93 @@
+version: '3.9'
+
+# ═══════════════════════════════════════════════════════════
+#  GenXAura — Docker Compose
+#  Usage: docker-compose up --build
+# ═══════════════════════════════════════════════════════════
+
+services:
+
+  # ── MongoDB ──────────────────────────────────────────────
+  mongo:
+    image: mongo:7.0
+    container_name: genxaura_mongo
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_DATABASE: genxaura
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - genxaura_network
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Backend ───────────────────────────────────────────────
+  backend:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    container_name: genxaura_backend
+    restart: unless-stopped
+    env_file:
+      - ../backend/.env
+    environment:
+      - NODE_ENV=production
+      - MONGODB_URI=mongodb://mongo:27017/genxaura
+    ports:
+      - "3000:3000"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    networks:
+      - genxaura_network
+    volumes:
+      - ../backend:/app
+      - /app/node_modules
+
+  # ── Frontend ──────────────────────────────────────────────
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+    container_name: genxaura_frontend
+    restart: unless-stopped
+    env_file:
+      - ../frontend/.env
+    environment:
+      - NEXT_PUBLIC_API_URL=http://backend:3000/api/v1
+    ports:
+      - "3001:3001"
+    depends_on:
+      - backend
+    networks:
+      - genxaura_network
+
+  # ── Mongo Express (DB UI — dev only) ──────────────────────
+  mongo-express:
+    image: mongo-express:1.0.2
+    container_name: genxaura_mongo_ui
+    restart: unless-stopped
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://mongo:27017/
+      ME_CONFIG_BASICAUTH_USERNAME: admin
+      ME_CONFIG_BASICAUTH_PASSWORD: genxaura123
+    ports:
+      - "8081:8081"
+    depends_on:
+      - mongo
+    networks:
+      - genxaura_network
+    profiles:
+      - dev   # only starts with: docker-compose --profile dev up
+
+volumes:
+  mongo_data:
+
+networks:
+  genxaura_network:
+    driver: bridge

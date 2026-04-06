@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+
+# Environment files — never commit these
+.env
+.env.local
+.env.production
+backend/.env
+frontend/.env
+frontend/.env.local
+mobile/.env
+
+# Firebase service account keys
+*.json
+!package.json
+!tsconfig.json
+!**/tsconfig*.json
+
+# Build artifacts
+dist/
+build/
+.next/
+out/
+
+# Expo
+mobile/.expo/
+mobile/android/
+mobile/ios/
+
+# Docker
+docker/data/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
